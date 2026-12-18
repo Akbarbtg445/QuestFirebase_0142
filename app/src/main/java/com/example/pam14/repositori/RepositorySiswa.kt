@@ -33,11 +33,56 @@ class FirebaseRepositorySiswa : RepositorySiswa {
     override suspend fun postDataSiswa(siswa: Siswa) {
         val docRef = if (siswa.id == 0L) collection.document() else collection.document(siswa.id.toString())
         val data = hashMapOf(
-            "id" to (siswa.id.takeIf { it != 0L } ?: docRef.id.hashCode()),
+            "id" to (siswa.id.takeIf { it != 0L } ?: docRef.id.hashCode().toLong()),
             "nama" to siswa.nama,
             "alamat" to siswa.alamat,
             "telpon" to siswa.telpon
         )
         docRef.set(data).await()
+    }
+
+    override suspend fun getSatuSiswa(id: Long): Siswa? {
+        return try {
+            val querySnapshot = collection.whereEqualTo("id", id).get().await()
+            val doc = querySnapshot.documents.firstOrNull()
+            doc?.let {
+                Siswa(
+                    id = it.getLong("id")?.toLong() ?: 0,
+                    nama = it.getString("nama") ?: "",
+                    alamat = it.getString("alamat") ?: "",
+                    telpon = it.getString("telpon") ?: ""
+                )
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    override suspend fun editSatuSiswa(id: Long, siswa: Siswa) {
+        try {
+            val querySnapshot = collection.whereEqualTo("id", id).get().await()
+            val doc = querySnapshot.documents.firstOrNull()
+            if (doc != null) {
+                val data = hashMapOf(
+                    "id" to id,
+                    "nama" to siswa.nama,
+                    "alamat" to siswa.alamat,
+                    "telpon" to siswa.telpon
+                )
+                doc.reference.set(data).await()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    override suspend fun hapusSatuSiswa(id: Long) {
+        try {
+            val querySnapshot = collection.whereEqualTo("id", id).get().await()
+            val doc = querySnapshot.documents.firstOrNull()
+            doc?.reference?.delete()?.await()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 }
