@@ -9,9 +9,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.pam14.view.DetailSiswaScreen
+import com.example.pam14.view.EditSiswaScreen
 import com.example.pam14.view.EntrySiswaScreen
 import com.example.pam14.view.HomeScreen
-import com.example.pam14.view.ItemEditScreen
 import com.example.pam14.view.route.DestinasiDetail
 import com.example.pam14.view.route.DestinasiEdit
 import com.example.pam14.view.route.DestinasiEntry
@@ -20,9 +20,9 @@ import com.example.pam14.view.route.DestinasiHome
 @Composable
 fun DataSiswaApp(
     navController: NavHostController = rememberNavController(),
-    modifier: Modifier
+    modifier: Modifier = Modifier
 ) {
-    HostNavigasi(navController = navController)
+    HostNavigasi(navController = navController, modifier = modifier)
 }
 
 @Composable
@@ -33,7 +33,7 @@ fun HostNavigasi(
     NavHost(
         navController = navController,
         startDestination = DestinasiHome.route,
-        modifier = Modifier
+        modifier = modifier
     ) {
         composable(DestinasiHome.route) {
             HomeScreen(

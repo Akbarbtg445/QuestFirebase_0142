@@ -11,32 +11,38 @@ import com.example.pam14.modeldata.UIStateSiswa
 import com.example.pam14.modeldata.toDataSiswa
 import com.example.pam14.modeldata.toUiStateSiswa
 import com.example.pam14.repositori.RepositorySiswa
+import com.example.pam14.view.route.DestinasiDetail
 import com.example.pam14.view.route.DestinasiEdit
 import kotlinx.coroutines.launch
+
 class EditViewModel(
     savedStateHandle: SavedStateHandle,
     private val repositorySiswa: RepositorySiswa
 ) : ViewModel() {
+
     var uiStateSiswa by mutableStateOf(UIStateSiswa())
         private set
 
     private val idSiswa: Long =
-        savedStateHandle.get<String>(DestinasiDetail.itemIdArg)?.toLong()
-            ?: error("idSiswa tidak ditemukan di SavedStateHandle")
+        savedStateHandle.get<String>(DestinasiDetail.itemIdArg)?.toLongOrNull()
+            ?: savedStateHandle.get<String>(DestinasiEdit.itemIdArg)?.toLongOrNull()
+            ?: 0L
 
     init {
         viewModelScope.launch {
-            uiStateSiswa = repositorySiswa.getSatuSiswa(idSiswa)!!
-                .toUiStateSiswa(true)
+            val siswa = repositorySiswa.getSatuSiswa(idSiswa)
+            siswa?.let {
+                uiStateSiswa = it.toUiStateSiswa(isEntryValid = true)
+            }
         }
     }
 
-    fun updateUiState(detailSiswa: DetailsSiswa) {
+    fun updateUiState(detailSiswa: DetailSiswa) {
         uiStateSiswa =
             UIStateSiswa(detailSiswa = detailSiswa, isEntryValid = validasiInput(detailSiswa))
     }
 
-    private fun validasiInput(uiState: DetailsSiswa = uiStateSiswa.detailSiswa): Boolean {
+    private fun validasiInput(uiState: DetailSiswa = uiStateSiswa.detailSiswa): Boolean {
         return with(uiState) {
             nama.isNotBlank() && alamat.isNotBlank() && telpon.isNotBlank()
         }

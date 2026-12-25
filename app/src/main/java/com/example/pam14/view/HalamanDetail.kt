@@ -1,5 +1,6 @@
 package com.example.pam14.view
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +22,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,19 +29,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pam14.R
-import com.example.pam14.modeldata.DetailSiswa
+import com.example.pam14.modeldata.Siswa
 import com.example.pam14.view.route.DestinasiDetail
-import com.example.pam14.viewmodel.DetailUiState
 import com.example.pam14.viewmodel.DetailViewModel
 import com.example.pam14.viewmodel.PenyediaViewModel
+import com.example.pam14.viewmodel.StatusUIDetail
 import kotlinx.coroutines.launch
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailSiswaScreen(
@@ -64,7 +63,7 @@ fun DetailSiswaScreen(
                 onClick = {
                     when (uiState) {
                         is StatusUIDetail.Success ->
-                            navigateToEditItem(uiState.satusiswa!!.id.toInt())
+                            uiState.satusiswa?.let { navigateToEditItem(it.id.toInt()) }
                         else -> {}
                     }
                 },
@@ -73,7 +72,7 @@ fun DetailSiswaScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = stringResource(R.string.update),
+                    contentDescription = stringResource(R.string.edit_siswa),
                 )
             }
         },
@@ -94,6 +93,7 @@ fun DetailSiswaScreen(
         )
     }
 }
+
 @Composable
 private fun BodyDetailDataSiswa(
     statusUIDetail: StatusUIDetail,
@@ -106,11 +106,16 @@ private fun BodyDetailDataSiswa(
     ) {
         var deleteConfirmationRequired by rememberSaveable { mutableStateOf(false) }
         when (statusUIDetail) {
-            is StatusUIDetail.Success -> DetailDataSiswa(
-                siswa = statusUIDetail.satusiswa,
-                modifier = Modifier.fillMaxWidth()
-            )
-            else -> {}
+            is StatusUIDetail.Success -> {
+                statusUIDetail.satusiswa?.let { siswa ->
+                    DetailDataSiswa(
+                        siswa = siswa,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            is StatusUIDetail.Loading -> LoadingScreen()
+            is StatusUIDetail.Error -> ErrorScreen(retryAction = {})
         }
         OutlinedButton(
             onClick = { deleteConfirmationRequired = true },
@@ -131,9 +136,10 @@ private fun BodyDetailDataSiswa(
         }
     }
 }
+
 @Composable
 fun DetailDataSiswa(
-    siswa: Siswa?, modifier: Modifier = Modifier
+    siswa: Siswa, modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier, colors = CardDefaults.cardColors(
@@ -148,21 +154,21 @@ fun DetailDataSiswa(
             verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_medium))
         ) {
             BarisDetailData(
-                labelResID = R.string.nama1,
-                itemDetail = siswa!!.nama,
+                labelResID = R.string.nama,
+                itemDetail = siswa.nama,
                 modifier = Modifier.padding(
                     horizontal = dimensionResource(id = R.dimen.padding_medium)
                 )
             )
             BarisDetailData(
-                labelResID = R.string.alamat1,
+                labelResID = R.string.alamat,
                 itemDetail = siswa.alamat,
                 modifier = Modifier.padding(
                     horizontal = dimensionResource(id = R.dimen.padding_medium)
                 )
             )
             BarisDetailData(
-                labelResID = R.string.telpon1,
+                labelResID = R.string.telpon,
                 itemDetail = siswa.telpon,
                 modifier = Modifier.padding(
                     horizontal = dimensionResource(id = R.dimen.padding_medium)
@@ -171,6 +177,7 @@ fun DetailDataSiswa(
         }
     }
 }
+
 @Composable
 private fun BarisDetailData(
     @StringRes labelResID: Int, itemDetail: String, modifier: Modifier = Modifier
@@ -191,7 +198,7 @@ private fun DeleteConfirmationDialog(
     AlertDialog(
         onDismissRequest = { /* Do nothing */ },
         title = { Text(stringResource(R.string.attention)) },
-        text = { Text(stringResource(R.string.tanya)) },
+        text = { Text(stringResource(R.string.delete_confirmation)) },
         modifier = modifier,
         dismissButton = {
             TextButton(onClick = onDeleteCancel) {
