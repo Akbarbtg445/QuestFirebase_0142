@@ -17,15 +17,16 @@ object PenyediaViewModel {
         initializer { EntryViewModel(aplikasiDataSiswa().container.repositorySiswa) }
         initializer {
             DetailViewModel(
-                createSavedStateHandle(),
+                this.createSavedStateHandle(),
                 aplikasiDataSiswa().container.repositorySiswa
             )
         }
         initializer {
             EditViewModel(
-                createSavedStateHandle(),
+                this.createSavedStateHandle(),
                 aplikasiDataSiswa().container.repositorySiswa
             )
         }
     }
 }
+
