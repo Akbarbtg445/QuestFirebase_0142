@@ -17,42 +17,35 @@ import com.example.pam14.view.route.DestinasiEdit
 import com.example.pam14.viewmodel.EditViewModel
 import com.example.pam14.viewmodel.PenyediaViewModel
 import kotlinx.coroutines.launch
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ItemEditScreen(
+fun EditSiswaScreen(
     navigateBack: () -> Unit,
     onNavigateUp: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EditViewModel = viewModel(factory = PenyediaViewModel.Factory)
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SiswaTopAppBar(
                 title = stringResource(DestinasiEdit.titleRes),
                 canNavigateBack = true,
-                navigateUp = onNavigateUp,
-                scrollBehavior = scrollBehavior
+                navigateUp = onNavigateUp
             )
-        }
+        },
+        modifier = modifier
     ) { innerPadding ->
+        val coroutineScope = rememberCoroutineScope()
         EntrySiswaBody(
             uiStateSiswa = viewModel.uiStateSiswa,
             onSiswaValueChange = viewModel::updateUiState,
             onSaveClick = {
                 coroutineScope.launch {
-                    viewModel.updateSiswa()
+                    viewModel.editSatuSiswa()
                     navigateBack()
                 }
             },
-            modifier = Modifier
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .fillMaxWidth()
+            modifier = Modifier.padding(innerPadding)
         )
     }
 }
