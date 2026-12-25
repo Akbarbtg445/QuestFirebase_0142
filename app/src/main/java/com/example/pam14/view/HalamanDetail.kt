@@ -42,49 +42,49 @@ import com.example.pam14.viewmodel.DetailUiState
 import com.example.pam14.viewmodel.DetailViewModel
 import com.example.pam14.viewmodel.PenyediaViewModel
 import kotlinx.coroutines.launch
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailSiswaScreen(
-    navigateToEditItem: (Long) -> Unit,
+    navigateToEditItem: (Int) -> Unit,
     navigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetailViewModel = viewModel(factory = PenyediaViewModel.Factory)
 ) {
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val coroutineScope = rememberCoroutineScope()
-
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SiswaTopAppBar(
                 title = stringResource(DestinasiDetail.titleRes),
                 canNavigateBack = true,
-                navigateUp = navigateBack,
-                scrollBehavior = scrollBehavior
+                navigateUp = navigateBack
             )
         },
         floatingActionButton = {
-            if (viewModel.detailUiState is DetailUiState.Success) {
-                val siswa = (viewModel.detailUiState as DetailUiState.Success).detailSiswa
-                FloatingActionButton(
-                    onClick = { navigateToEditItem(siswa.id) },
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_large))
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = stringResource(R.string.edit_siswa)
-                    )
-                }
+            val uiState = viewModel.statusUIDetail
+            FloatingActionButton(
+                onClick = {
+                    when (uiState) {
+                        is StatusUIDetail.Success ->
+                            navigateToEditItem(uiState.satusiswa!!.id.toInt())
+                        else -> {}
+                    }
+                },
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_large))
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.update),
+                )
             }
-        }
+        },
+        modifier = modifier
     ) { innerPadding ->
-        ItemDetailBody(
-            detailUiState = viewModel.detailUiState,
+        val coroutineScope = rememberCoroutineScope()
+        BodyDetailDataSiswa(
+            statusUIDetail = viewModel.statusUIDetail,
             onDelete = {
                 coroutineScope.launch {
-                    viewModel.deleteSiswa()
+                    viewModel.hapusSatuSiswa()
                     navigateBack()
                 }
             },
@@ -94,10 +94,9 @@ fun DetailSiswaScreen(
         )
     }
 }
-
 @Composable
-private fun ItemDetailBody(
-    detailUiState: DetailUiState,
+private fun BodyDetailDataSiswa(
+    statusUIDetail: StatusUIDetail,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -106,70 +105,80 @@ private fun ItemDetailBody(
         verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_medium))
     ) {
         var deleteConfirmationRequired by rememberSaveable { mutableStateOf(false) }
-
-        when (detailUiState) {
-            is DetailUiState.Loading -> LoadingScreen()
-            is DetailUiState.Error -> ErrorScreen(retryAction = {})
-            is DetailUiState.Success -> {
-                ItemDetailSiswa(
-                    siswa = detailUiState.detailSiswa,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedButton(
-                    onClick = { deleteConfirmationRequired = true },
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.delete))
-                }
-
-                if (deleteConfirmationRequired) {
-                    DeleteConfirmationDialog(
-                        onDeleteConfirm = {
-                            deleteConfirmationRequired = false
-                            onDelete()
-                        },
-                        onDeleteCancel = { deleteConfirmationRequired = false },
-                        modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_medium))
-                    )
-                }
-            }
+        when (statusUIDetail) {
+            is StatusUIDetail.Success -> DetailDataSiswa(
+                siswa = statusUIDetail.satusiswa,
+                modifier = Modifier.fillMaxWidth()
+            )
+            else -> {}
+        }
+        OutlinedButton(
+            onClick = { deleteConfirmationRequired = true },
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.delete))
+        }
+        if (deleteConfirmationRequired) {
+            DeleteConfirmationDialog(
+                onDeleteConfirm = {
+                    deleteConfirmationRequired = false
+                    onDelete()
+                },
+                onDeleteCancel = { deleteConfirmationRequired = false },
+                modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_medium))
+            )
         }
     }
 }
-
 @Composable
-fun ItemDetailSiswa(
-    siswa: DetailSiswa,
-    modifier: Modifier = Modifier
+fun DetailDataSiswa(
+    siswa: Siswa?, modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        modifier = modifier, colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
     ) {
         Column(
-            modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_large)),
-            verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_small))
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(dimensionResource(id = R.dimen.padding_medium)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_medium))
         ) {
-            ComponentDetailSiswa(label = stringResource(R.string.nama), value = siswa.nama)
-            ComponentDetailSiswa(label = stringResource(R.string.alamat), value = siswa.alamat)
-            ComponentDetailSiswa(label = stringResource(R.string.telpon), value = siswa.telpon)
+            BarisDetailData(
+                labelResID = R.string.nama1,
+                itemDetail = siswa!!.nama,
+                modifier = Modifier.padding(
+                    horizontal = dimensionResource(id = R.dimen.padding_medium)
+                )
+            )
+            BarisDetailData(
+                labelResID = R.string.alamat1,
+                itemDetail = siswa.alamat,
+                modifier = Modifier.padding(
+                    horizontal = dimensionResource(id = R.dimen.padding_medium)
+                )
+            )
+            BarisDetailData(
+                labelResID = R.string.telpon1,
+                itemDetail = siswa.telpon,
+                modifier = Modifier.padding(
+                    horizontal = dimensionResource(id = R.dimen.padding_medium)
+                )
+            )
         }
     }
 }
-
 @Composable
-fun ComponentDetailSiswa(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
+private fun BarisDetailData(
+    @StringRes labelResID: Int, itemDetail: String, modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Text(text = label, fontWeight = FontWeight.Bold)
+    Row(modifier = modifier) {
+        Text(stringResource(labelResID))
         Spacer(modifier = Modifier.weight(1f))
-        Text(text = value)
+        Text(text = itemDetail, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -182,7 +191,7 @@ private fun DeleteConfirmationDialog(
     AlertDialog(
         onDismissRequest = { /* Do nothing */ },
         title = { Text(stringResource(R.string.attention)) },
-        text = { Text(stringResource(R.string.delete_confirmation)) },
+        text = { Text(stringResource(R.string.tanya)) },
         modifier = modifier,
         dismissButton = {
             TextButton(onClick = onDeleteCancel) {
